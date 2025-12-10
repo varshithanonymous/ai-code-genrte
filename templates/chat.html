@@ -40,10 +40,10 @@
         <div class="header">
             <div style="width: 100px;"></div>
             <div class="header-title">
-                <h1>🤖 AI Code Generator Chatbot</h1>
+                <h1>AI Code Generator Chatbot</h1>
                 <p>Ask me to develop any project!</p>
             </div>
-            <button class="share-btn" onclick="openShareModal()">🔗 Share</button>
+            <button class="share-btn" onclick="openShareModal()">Share</button>
         </div>
         <div class="chat-box" id="chatBox"></div>
         <div class="input-area">
@@ -55,18 +55,18 @@
     <div id="shareModal" class="modal">
         <div class="modal-content">
             <span class="modal-close" onclick="closeShareModal()">&times;</span>
-            <h2 style="color: #00d4ff; margin-bottom: 20px;">🔗 Share This Chat</h2>
+            <h2 style="color: #00d4ff; margin-bottom: 20px;">Share This Chat</h2>
             <p>Share this link with others to collaborate in real-time:</p>
             <div class="share-link" id="shareLink">Generating link...</div>
-            <button class="copy-btn" onclick="copyLink()">📋 Copy Link</button>
+            <button class="copy-btn" onclick="copyLink()">Copy Link</button>
         </div>
     </div>
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
     <script>
         let sessionId = '{{ session_id }}' || null;
         let userName = 'User' + Math.floor(Math.random() * 1000);
-        let messageCount = 0;
-        let isFirstMessage = true;
+        let socket = null;
 
         window.onload = () => {
             if (!sessionId) {
@@ -74,91 +74,73 @@
                     .then(res => res.json())
                     .then(data => {
                         sessionId = data.session_id;
-                        initChat();
+                        initSocket();
                     });
             } else {
-                loadHistory();
+                initSocket();
             }
-            startPolling();
         };
 
-        function initChat() {
-            if (isFirstMessage) {
-                fetch('/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: '', session_id: sessionId, user_name: userName })
-                })
-                .then(res => res.json())
-                .then(data => {
-                    addBotMessage(data.response);
-                    messageCount++;
-                    isFirstMessage = false;
-                });
-            }
-        }
-
-        function loadHistory() {
-            fetch(`/get_history/${sessionId}`)
-                .then(res => res.json())
-                .then(data => {
-                    data.history.forEach(msg => {
-                        if (msg.type === 'user') {
-                            addUserMessage(msg.message, msg.user_name);
-                        } else if (msg.type === 'bot') {
-                            if (msg.data.type === 'files') {
-                                addBotMessage(msg.data.response);
-                                addFilesMessage(msg.data.files);
-                            } else {
-                                addBotMessage(msg.data.response);
-                            }
+        function initSocket() {
+            socket = io();
+            
+            socket.emit('join_session', { session_id: sessionId });
+            
+            socket.on('load_history', (data) => {
+                data.history.forEach(msg => {
+                    if (msg.type === 'user') {
+                        addUserMessage(msg.message, msg.user_name);
+                    } else if (msg.type === 'bot') {
+                        if (msg.data && msg.data.type === 'files') {
+                            addBotMessage(msg.data.response);
+                            addFilesMessage(msg.data.files);
+                        } else {
+                            addBotMessage(msg.message);
                         }
-                        messageCount++;
-                    });
+                    }
                 });
-        }
-
-        function startPolling() {
-            setInterval(() => {
-                fetch(`/poll_updates/${sessionId}/${messageCount}`)
-                    .then(res => res.json())
-                    .then(data => {
-                        if (data.updates && data.updates.length > 0) {
-                            data.updates.forEach(msg => {
-                                if (msg.type === 'user') {
-                                    addUserMessage(msg.message, msg.user_name);
-                                } else if (msg.type === 'bot') {
-                                    if (msg.data.type === 'files') {
-                                        addBotMessage(msg.data.response);
-                                        addFilesMessage(msg.data.files);
-                                    } else {
-                                        addBotMessage(msg.data.response);
-                                    }
-                                }
-                                messageCount++;
-                            });
-                        }
-                    });
-            }, 2000);
+            });
+            
+            socket.on('new_message', (msg) => {
+                if (msg.type === 'user') {
+                    addUserMessage(msg.message, msg.user_name);
+                } else if (msg.type === 'bot') {
+                    if (msg.data && msg.data.type === 'files') {
+                        addBotMessage(msg.data.response);
+                        addFilesMessage(msg.data.files);
+                    } else {
+                        addBotMessage(msg.message);
+                    }
+                }
+            });
+            
+            // Send initial message to start conversation
+            setTimeout(() => {
+                socket.emit('send_message', {
+                    message: '',
+                    session_id: sessionId,
+                    user_name: userName
+                });
+            }, 500);
         }
 
         function sendMessage() {
             const input = document.getElementById('userInput');
             const message = input.value.trim();
-            if (!message) return;
+            if (!message || !socket) return;
 
             input.value = '';
             document.getElementById('sendBtn').disabled = true;
-
-            fetch('/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message, session_id: sessionId, user_name: userName })
-            })
-            .then(res => res.json())
-            .then(data => {
-                document.getElementById('sendBtn').disabled = false;
+            
+            socket.emit('send_message', {
+                message: message,
+                session_id: sessionId,
+                user_name: userName
             });
+            
+            setTimeout(() => {
+                document.getElementById('sendBtn').disabled = false;
+            }, 1000);
         }
 
         function addUserMessage(text, user) {
@@ -212,10 +194,8 @@
 
         function openShareModal() {
             const modal = document.getElementById('shareModal');
-            const host = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-                ? window.location.host 
-                : window.location.host;
-            const link = `${window.location.protocol}//${host}/session/${sessionId}`;
+            // Get the actual network IP that the server is running on
+            const link = `${window.location.protocol}//${window.location.host}/session/${sessionId}`;
             document.getElementById('shareLink').textContent = link;
             modal.style.display = 'block';
         }

@@ -103,7 +103,7 @@ def handle_message(data):
     if state['stage'] == 'initial':
         state['stage'] = 'waiting_project'
         response_data = {
-            'response': '👋 Hi! Ask me a project and I will develop it for you! What would you like me to build?',
+            'response': 'Hi! Ask me a project and I will develop it for you! What would you like me to build?',
             'type': 'text'
         }
     
@@ -124,7 +124,7 @@ def handle_message(data):
             files = parse_files(generated_code)
             
             response_data = {
-                'response': f'✅ Project generated successfully! Here are the files:',
+                'response': f'Project generated successfully! Here are the files:',
                 'type': 'files',
                 'files': files,
                 'project_name': state['project_description']
@@ -132,7 +132,7 @@ def handle_message(data):
         except Exception as e:
             state['stage'] = 'initial'
             response_data = {
-                'response': f'❌ Error: {str(e)}',
+                'response': f'Error: {str(e)}',
                 'type': 'text'
             }
     
@@ -159,9 +159,9 @@ def get_local_ip():
 if __name__ == '__main__':
     local_ip = get_local_ip()
     print(f"\n" + "="*60)
-    print(f"🚀 Server is running!")
-    print(f"\n💻 Local access: http://127.0.0.1:5000")
-    print(f"🌐 Network access: http://{local_ip}:5000")
-    print(f"\n🔗 Share this link with others: http://{local_ip}:5000")
+    print(f"Server is running!")
+    print(f"\nLocal access: http://127.0.0.1:5000")
+    print(f"Network access: http://{local_ip}:5000")
+    print(f"\nShare this link with others: http://{local_ip}:5000")
     print("="*60 + "\n")
     socketio.run(app, host='0.0.0.0', port=5000, debug=True, allow_unsafe_werkzeug=True)

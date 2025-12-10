@@ -91,7 +91,7 @@ def chat():
     if state['stage'] == 'initial':
         state['stage'] = 'waiting_project'
         response_data = {
-            'response': '👋 Hi! Ask me a project and I will develop it for you! What would you like me to build?',
+            'response': 'Hi! Ask me a project and I will develop it for you! What would you like me to build?',
             'type': 'text'
         }
     
@@ -112,7 +112,7 @@ def chat():
             files = parse_files(generated_code)
             
             response_data = {
-                'response': f'✅ Project generated successfully! Here are the files:',
+                'response': f'Project generated successfully! Here are the files:',
                 'type': 'files',
                 'files': files,
                 'project_name': state['project_description']
@@ -120,7 +120,7 @@ def chat():
         except Exception as e:
             state['stage'] = 'initial'
             response_data = {
-                'response': f'❌ Error: {str(e)}',
+                'response': f'Error: {str(e)}',
                 'type': 'text'
             }
     

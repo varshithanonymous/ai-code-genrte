@@ -1,4 +1,3 @@
-google-generativeai
-flask
-flask-socketio
-python-socketio
+google-generativeai==0.3.2
+flask==2.3.3
+Werkzeug==2.3.7

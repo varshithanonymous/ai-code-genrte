@@ -1,35 +1,37 @@
 @echo off
-echo ============================================
-echo   AI Code Generator - GitHub Deployment
-echo ============================================
+echo ========================================
+echo   AI Code Generator - Deployment Script
+echo ========================================
 echo.
 
-echo Step 1: Initializing Git...
+echo Step 1: Initializing Git repository...
 git init
-echo.
-
-echo Step 2: Adding all files...
 git add .
-echo.
+git commit -m "Initial commit - AI Code Generator Chatbot"
 
-echo Step 3: Creating initial commit...
-git commit -m "Initial commit: AI Code Generator Chatbot"
 echo.
+echo Step 2: Setting up GitHub repository...
+echo Please create a new repository on GitHub and copy the URL
+echo Example: https://github.com/yourusername/ai-code-generator
+set /p GITHUB_URL="Enter your GitHub repository URL: "
 
-echo ============================================
-echo   Git repository initialized!
-echo ============================================
+git branch -M main
+git remote add origin %GITHUB_URL%
+git push -u origin main
+
 echo.
-echo Next steps:
-echo 1. Create a new repository on GitHub
-echo 2. Run these commands:
+echo Step 3: Deploying to Vercel...
+echo Make sure you have Vercel CLI installed: npm i -g vercel
 echo.
-echo    git remote add origin https://github.com/YOUR_USERNAME/ai-code-generator-chatbot.git
-echo    git branch -M main
-echo    git push -u origin main
+pause
+vercel --prod
+
 echo.
-echo 3. Then deploy to Vercel at https://vercel.com
+echo ========================================
+echo   Deployment Complete!
+echo ========================================
 echo.
-echo See DEPLOYMENT_GUIDE.md for detailed instructions!
+echo Your app should now be live on Vercel!
+echo Don't forget to add your GEMINI_API_KEY environment variable in Vercel dashboard.
 echo.
 pause
